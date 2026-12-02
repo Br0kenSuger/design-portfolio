@@ -7,6 +7,7 @@
 ## 目录
 
 - `01_Teardown`：拆解案（2 万字主线 + 短篇），模板见 `00_template.md`
+- `01_Teardown/00_Template`：通用拆解分析表（Excel + 结构说明），任何系统都能套
 - `02_SystemDesign`：系统设计案，模板见 `00_template.md`
 - `03_Prototype`：Axure / Figma / Unity 原型
 - `04_Playtest`：测试记录与报告，模板见 `00_template.md`
