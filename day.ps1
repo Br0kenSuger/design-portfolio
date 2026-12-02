@@ -3,7 +3,8 @@ param(
     [switch]$Yes,
     [switch]$No,
     [switch]$Stats,
-    [string]$Message = ""
+    [string]$Message = "",
+    [string]$Learn = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -86,13 +87,22 @@ if ($productive) {
     }
     if ([string]::IsNullOrWhiteSpace($Message)) { $Message = "有产出" }
 } else {
-    $Message = "无产出（保持连续性）"
+    if (-not $PSBoundParameters.ContainsKey('Learn')) {
+        $Learn = Read-Host "今天学了什么？(可留空)"
+    }
+    if ([string]::IsNullOrWhiteSpace($Learn)) {
+        $Message = "无产出（保持连续性）"
+    } else {
+        $Message = "无产出：$Learn"
+    }
 }
 
 $logDir = Join-Path $repo "log"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir "$today.md"
 $statusText = if ($productive) { "有产出" } else { "无产出" }
+$doneLine = if ($productive) { $Message } else { "无（休息/复习/其他）" }
+$learnLine = if ($productive) { "" } else { $Learn }
 
 if (-not (Test-Path $logFile)) {
     $log = @"
@@ -101,7 +111,10 @@ if (-not (Test-Path $logFile)) {
 状态：$statusText
 
 ## 完成
-- $Message
+- $doneLine
+
+## 学习
+- $learnLine
 
 ## 卡点
 - 
@@ -125,20 +138,11 @@ if ($changes.Count -gt 0) {
 
 Write-Host ""
 Write-Host "推送到 GitHub..." -ForegroundColor Cyan
-$prevEAP = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-$pushOutput = git push 2>&1
+$pushOutput = cmd /c "git push 2>&1"
 $pushCode = $LASTEXITCODE
-$ErrorActionPreference = $prevEAP
 if ($pushCode -ne 0) {
     Write-Host "push 失败：本地已提交，明天再推也不丢。" -ForegroundColor Yellow
-    $pushOutput | Select-Object -Last 3 | ForEach-Object {
-        if ($_ -is [System.Management.Automation.ErrorRecord]) {
-            Write-Host ("  " + $_.Exception.Message) -ForegroundColor DarkGray
-        } else {
-            Write-Host ("  " + $_) -ForegroundColor DarkGray
-        }
-    }
+    @($pushOutput -split "`r?`n" | Where-Object { $_ -ne "" }) | Select-Object -First 2 | ForEach-Object { Write-Host ("  " + $_) -ForegroundColor DarkGray }
 } else {
     Write-Host "push 成功。" -ForegroundColor Green
 }
